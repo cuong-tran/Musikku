@@ -49,3 +49,7 @@ sentry.properties
 # Conveyor output directory
 /output/
 /.openidea/
+
+# Scratch output of the icon pipeline (scripts/icons/README.md)
+scripts/icons/work/
+scripts/icons/__pycache__/
