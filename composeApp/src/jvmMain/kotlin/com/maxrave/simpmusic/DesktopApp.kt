@@ -30,6 +30,8 @@ import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.request.CachePolicy
 import coil3.request.crossfade
 import com.maxrave.common.AppIdentity
+import com.maxrave.common.DESKTOP_APP_ID
+import com.maxrave.common.DESKTOP_DATA_DIR
 import com.maxrave.data.di.loader.loadAllModules
 import com.maxrave.domain.manager.DataStoreManager
 import com.maxrave.domain.mediaservice.handler.MediaPlayerHandler
@@ -198,7 +200,7 @@ fun runDesktopApp(args: Array<String> = emptyArray()) {
             .firstOrNull { DEEP_LINK_ARG.matches(it) }
     // Single-instance guard — MUST run before startKoin. The DataStore Koin
     // singleton is `createdAtStart`, so a second Windows instance would touch
-    // ~/.simpmusic/settings.preferences_pb and crash with an "Unable to rename
+    // ~/.musikku/settings.preferences_pb and crash with an "Unable to rename
     // ...tmp" IOException (#2044) before it ever reached the old in-Compose check.
     // Bail out here, before Koin/DataStore initialize.
     //
@@ -210,6 +212,12 @@ fun runDesktopApp(args: Array<String> = emptyArray()) {
     // scheme (the installed SimpMusic) is not the one running, e.g. a hot reload run during a Discord or
     // Last.fm login. It now waits for the link before the request is moved into place. Only a second
     // instance runs this block, so a normal launch never waits.
+    //
+    // The lock is named after `nucleus.app.id` when set, and after the main class
+    // otherwise — which Musikku shares with upstream SimpMusic, so a running SimpMusic
+    // held Musikku's lock and every launch exited as a "second instance". Must be set
+    // before SingleInstanceManager is first touched: it reads the id once, at init.
+    System.setProperty("nucleus.app.id", DESKTOP_APP_ID)
     val isSingleInstance =
         SingleInstanceManager.isSingleInstance(
             onRestoreFileCreated = {
@@ -232,7 +240,7 @@ fun runDesktopApp(args: Array<String> = emptyArray()) {
         return
     }
     // Past the guard on purpose: a second instance must not open the same log files.
-    Logger.enableFileLogging(getHomeFolderPath(listOf(".simpmusic", "logs")))
+    Logger.enableFileLogging(getHomeFolderPath(listOf(DESKTOP_DATA_DIR, "logs")))
 
     // First instance only: deliver our own deep link (non-macOS passes URI via args).
     if (!isMacOS) {
@@ -246,7 +254,7 @@ fun runDesktopApp(args: Array<String> = emptyArray()) {
     startKoin {
         loadAllModules(
             AppIdentity(
-                applicationId = "com.maxrave.simpmusic",
+                applicationId = DESKTOP_APP_ID,
                 versionName = BuildKonfig.versionName,
                 platform = "${System.getProperty("os.name")} ${System.getProperty("os.version")}",
                 // Set by desktopApp's JavaExec tasks (run, hotRunJvm); a packaged install never has it.
@@ -619,7 +627,7 @@ private object DesktopRestoreSignal {
 
 /**
  * The OS's own machine id, hashed so the raw value never leaves the machine: stable across launches
- * and reinstalls without storing anything. When the OS will not say, a random id kept in ~/.simpmusic
+ * and reinstalls without storing anything. When the OS will not say, a random id kept in ~/.musikku
  * (see [storedInstallationId]). Blocking (runs a process on Windows and macOS).
  */
 private fun machineId(): String? {
@@ -651,10 +659,10 @@ private fun machineId(): String? {
     return MessageDigest.getInstance("SHA-256").digest(raw.toByteArray()).joinToString("") { "%02x".format(it) }
 }
 
-/** A random id written once to ~/.simpmusic/installation_id, so a machine whose OS gives no id still has one. Null only if the file cannot be written. */
+/** A random id written once to ~/.musikku/installation_id, so a machine whose OS gives no id still has one. Null only if the file cannot be written. */
 private fun storedInstallationId(): String? =
     runCatching {
-        val file = File(getHomeFolderPath(listOf(".simpmusic")), "installation_id")
+        val file = File(getHomeFolderPath(listOf(DESKTOP_DATA_DIR)), "installation_id")
         file.takeIf { it.exists() }?.readText()?.trim()?.takeIf { it.isNotEmpty() }
             ?: UUID.randomUUID().toString().also {
                 file.parentFile?.mkdirs()
