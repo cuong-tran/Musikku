@@ -153,10 +153,6 @@ import com.maxrave.simpmusic.utils.SmallerArtwork
 import kotlin.time.Duration.Companion.hours
 import kotlinx.coroutines.delay
 
-// DataStore key for the kotlin-footguns star prompt. Cleared on every version bump,
-// so the ask comes back after an update - same policy as OPEN_APP_TIME.
-const val FOOTGUNS_STAR_KEY = "footguns_starred"
-
 /** How long one lyrics source may take. */
 private val LYRICS_SOURCE_TIMEOUT = 12.seconds
 
@@ -552,7 +548,6 @@ class SharedViewModel(
             log("SharedViewModel init")
             if (dataStoreManager.appVersion.first() != VersionManager.getVersionName()) {
                 dataStoreManager.resetOpenAppTime()
-                dataStoreManager.putString(FOOTGUNS_STAR_KEY, "false")
                 dataStoreManager.setAppVersion(
                     VersionManager.getVersionName(),
                 )
