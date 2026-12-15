@@ -35,8 +35,11 @@ git -C core merge-base --is-ancestor "$PIN" upstream_core/multiplatform && echo 
 - Start from `origin/musikku`, never from a local `musikku`: the owner moves and extends it
   between syncs (2026-11-20: 3 core and 6 app commits added after the last sync). Use
   `git switch -C musikku origin/musikku`.
-- Rebase core onto `upstream_core/multiplatform` as long as it contains `$PIN`; on 2026-11-20 the
-  pin WAS that tip.
+- Rebase core onto `$PIN`, the commit upstream's app expects. When the tip of
+  `upstream_core/multiplatform` IS the pin (2026-11-20, 2026-11-28) the two are the same. When the tip
+  is ahead, its extra commits are unreleased and the released app may not compile against them: on
+  2026-12-15 they removed APIs the 2.8.0 app calls and moved Room from 29 to 33. Read
+  `upstream_core/multiplatform` as `$PIN` in every command below then.
 - Commits the owner added after the last sync (review fixes, core bumps, fixes carried ahead of
   upstream) stay their own commits in the rebase.
 
@@ -122,6 +125,16 @@ What turned up on 2026-11-20, as a checklist for next time:
 | New workflow secrets (`DISCORD_CLIENT_ID`) | note it in group 6; nothing to sign | 6 |
 | New uses of imports a fork commit removed (`lifecycleScope`, `launch` in `MainActivity`) | restore the imports | 8 |
 | New OAuth redirect on a kept scheme (`simpmusic://discord-auth`) | no code yet; record it in the guide as a prerequisite | 4, 6 |
+
+What 2026-12-15 (2.8.0) added to it:
+
+| Upstream change | Fork work it needed | Group |
+|---|---|---|
+| A store helper and an install id under `~/.simpmusic` | `DESKTOP_DATA_DIR`; the import leaves behind the stores two apps must not share | 4 |
+| A Crowdin sync over every `strings.xml` (the biggest conflict) | take upstream's files and re-apply the name by script: the fork's old value where upstream's line is unchanged, a plain swap with the inflected endings elsewhere | 2 |
+| An iOS app with its own workflow and a job in `android-release.yml` | the job is dropped, the rest left as upstream | 6 |
+| `SharedViewModel` became one per process | comments that explained the old lifetime | 9 |
+| Usage statistics, ListenBrainz | nothing to change; recorded under **Kept as upstream** | none |
 
 Known keeps that the sweep will print again: wire and protocol names (`X-SimpMusic-Phone`,
 `simpmusic-library-sync/v1`, `simpmusic://` schemes), Discord RPC's "SimpMusic" name and buttons,
