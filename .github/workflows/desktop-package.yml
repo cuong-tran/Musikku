@@ -3,7 +3,7 @@ name: Build desktop packages (cross-OS via Conveyor)
 # Two-job pipeline:
 #  1) build-desktop-packages (ubuntu-22.04) — Conveyor cross-builds
 #     AppImage, Mac .zip (aarch64 + amd64), Windows .msix from Linux.
-#  2) wrap-mac-dmg (macos-latest, depends on job 1) — extracts each
+#  2) wrap-mac-dmg (macos-26-intel, depends on job 1) — extracts each
 #     mac.zip and wraps it into a polished .dmg (background + drag-to-
 #     Applications + volume icon). This step needs macOS because
 #     `create-dmg` + `hdiutil` are macOS-only, but it's fast (~1-2 min
@@ -285,7 +285,10 @@ jobs:
 
   wrap-mac-dmg:
     name: Wrap macOS .zip → .dmg (installer UX)
-    runs-on: macos-latest
+    # An Intel Mac on purpose: from 2026-12-15 GitHub had no free arm64 Mac (macos-latest) and
+    # cancelled this job unstarted. Homebrew has no Intel bottles for ImageMagick, so the background
+    # is resized with macOS's own sips.
+    runs-on: macos-26-intel
     needs: build-desktop-packages
     defaults:
       run:
@@ -293,11 +296,8 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
-      - name: Install create-dmg + ImageMagick
-        # create-dmg = sindresorhus brew formula. ImageMagick is used to
-        # downscale the 2800x1600 source background to a sharp 1400x800
-        # bitmap using a Lanczos filter (matches the DMG window size).
-        run: brew install create-dmg imagemagick
+      - name: Install create-dmg
+        run: brew install create-dmg
 
       - name: Read app version
         id: version
@@ -318,12 +318,12 @@ jobs:
           merge-multiple: true
           skip-decompress: true
 
-      - name: Prepare background (Lanczos resize 2800x1600 → 1400x800)
+      # Downscaled to the DMG window's size.
+      - name: Prepare background (resize 2800x1600 → 1400x800)
         run: |
           mkdir -p build/dmg
-          magick composeApp/icon/dmg-background.png \
-            -filter Lanczos -resize 1400x800 \
-            build/dmg/dmg-bg-1400x800.png
+          sips -z 800 1400 composeApp/icon/dmg-background.png \
+            --out build/dmg/dmg-bg-1400x800.png
 
       - name: Wrap each Mac .zip into a polished .dmg
         env:
