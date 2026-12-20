@@ -1,6 +1,6 @@
 ---
 name: musikku-upstream-sync
-description: Use when bringing the Musikku fork up to date with upstream SimpMusic by rebasing instead of merging - rebasing core (cuong-tran/simpmusic_core) onto maxrave-dev/core and the app (cuong-tran/Musikku) onto maxrave-dev/SimpMusic, adapting each fork commit to what upstream changed, pointing every app commit at the new core tip, reviewing the fork commits with /code-review (fixing only what the fork caused), and pushing core first. Works only on branch musikku. Before the rebase it offers to tag the tip in both repos (default no, the owner picks the name), and doesn't ask when the tip is already tagged.
+description: Use when bringing the Musikku fork up to date with upstream SimpMusic by rebasing instead of merging - rebasing core (cuong-tran/simpmusic_core) onto maxrave-dev/core and the app (cuong-tran/Musikku) onto maxrave-dev/SimpMusic, adapting each fork commit to what upstream changed, pointing every app commit at the new core tip, reviewing the fork commits with /code-review (fixing only what the fork caused), building the Android app and testing it on an emulator before the app is pushed, and pushing core first. Works only on branch musikku. Before the rebase it offers to tag the tip in both repos (default no, the owner picks the name), and doesn't ask when the tip is already tagged.
 ---
 
 # Musikku upstream sync (rebase)
@@ -219,7 +219,8 @@ Known keeps that the sweep will print again: wire and protocol names (`X-SimpMus
    ```
 
    New traps go into this skill in the same commit.
-7. Review (below), then `git push --force-with-lease=musikku:origin/musikku origin musikku`.
+7. Review (below), build and test on an emulator (section 6), then
+   `git push --force-with-lease=musikku:origin/musikku origin musikku`.
 
 ## 4. Fold (only when the owner asks for one commit per fork change)
 
@@ -266,12 +267,53 @@ Run `/code-review` once per repo, after its rebase and adaptations, on the fork'
   edit belongs to, push again with the lease set to the tip you pushed
   (`--force-with-lease=musikku:<sha>`), and re-report that finding with its outcome.
 
-## 6. Verify and report
+## 6. Build and test on an emulator
 
-- Build only when the owner asks (`CLAUDE.md`: do not build to verify).
-  `./gradlew :androidApp:assembleDebug :desktopApp:compileKotlinJvm --continue`; the first run
-  downloads Gradle and Android SDK 37 and takes ~13 min. When not building, name the files whose
-  compile was not checked, and say so.
+Part of every sync since 2026-12-21, at the owner's request, so it is the explicit ask that
+`CLAUDE.md`'s "do not build to verify" waits for. Run it after both reviews and before pushing the
+app, so a compile error never reaches `origin/musikku`. Core is pushed by then: an error in core is
+fixed on core's `musikku`, pushed again, and the app repointed (section 3.3).
+
+1. **Build** in the background, logging to the scratchpad:
+   `./gradlew :androidApp:assembleDebug --console=plain > <scratch>/build.log 2>&1`. That is the
+   Full build (`isFullBuild=true` in `gradle.properties`): 11 min on the owner's Mac with a warm
+   cache, longer when it first downloads Gradle and Android SDK 37. It passes on `BUILD SUCCESSFUL`
+   with no `^e: ` line; the deprecation and unused-value warnings are upstream's. Desktop is not
+   built here; `:desktopApp:compileKotlinJvm` only when the owner asks.
+2. **Emulator**: `~/Library/Android/sdk/platform-tools/adb devices`. Another session may be using
+   the running one, so ask the owner before installing anything and wait for a yes. Start one only
+   if none runs (`emulator -list-avds`; `API_34` is arm64).
+3. **Install and launch**: `adb install -r androidApp/build/outputs/apk/debug/androidApp-arm64-v8a-debug.apk`
+   (`x86_64` on an Intel emulator), `adb logcat -c`, then
+   `adb shell monkey -p app.musikku.dev -c android.intent.category.LAUNCHER 1`. The launcher entry is
+   an `<activity-alias>` (`.AppIconLiquidGlass`), so launch through the category, not `MainActivity`
+   by name. Note the pid (`adb shell pidof app.musikku.dev`).
+4. **Check**, looking at each screen (`adb shell screencap -p /sdcard/s.png`, `adb pull`, then
+   `sips -Z 900`; `adb exec-out screencap` gives a file `sips` cannot read):
+   - Home loads live data in Musikku's red, and the first-run prompts name Musikku: the notification
+     prompt says "Musikku Dev", the sign-in warning "Musikku". Dismiss them with "Don't allow",
+     "Later" (the SimpMusic Lyrics prompt, upstream's service on purpose) and "Cancel"; the sign-in
+     warning comes back each time Home reopens while signed out.
+   - Playback: Song mixes, "Play all". In `adb shell dumpsys media_session`, the block under
+     `package=app.musikku.dev` shows `state=PLAYING` with the position moving.
+   - Every screen a rebase conflict was resolved in, opened once, and every link the sync changed,
+     tapped. Read the page that opens from Chrome's `url_bar` in `adb shell uiautomator dump`:
+     logcat cuts the URL to `dat=https://github.com/...`.
+   - Settings, scrolled to the end (`uiautomator dump` lists the rows): About has "Check for update"
+     and no update channel, X or blog rows, and the footer reads "Musikku v<version>".
+   - The pid is still the one from launch, `adb logcat -b crash -d` holds nothing for the app, and
+     `adb logcat -d --pid=<pid> '*:E'` shows only renderer noise.
+5. **Leave the emulator as found**: `adb shell input keyevent KEYCODE_MEDIA_PAUSE`; the app stays
+   installed. A failure stops the push: fix it in the fork commit it belongs to (section 3.4), then
+   build and test again.
+
+First run, 2026-12-21 (2.9.0, `API_34`): built in 11 min, played, Help & feedback's "Report a bug"
+opened `github.com/cuong-tran/Musikku/issues`, no crash.
+
+## 7. Verify and report
+
+- Name the build and emulator result (section 6), or that the owner skipped it and which files'
+  compile was therefore not checked.
 - Before pushing: the pointer check prints one line, the core tip is on `origin/musikku`
   (`git -C core merge-base --is-ancestor <tip> origin/musikku`), no commit carries Claude
   attribution (`git log --format=%B upstream/main..HEAD | grep -iE 'co-authored|claude'`), and every
