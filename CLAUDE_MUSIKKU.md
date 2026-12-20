@@ -126,7 +126,7 @@ Nine groups. Each says what changed and why, what to look for in new upstream co
 - **Upstream releases only notify**: the upstream check (`updateRepository.checkForGithubReleaseUpdate()`, always on GitHub) still runs after Musikku's, but a newer upstream release now raises a notification ("SimpMusic update available … Musikku has not been synced to it yet") once per app start, not once per release. The flag is in memory (`upstreamUpdateNotified`), for the whole process, and is claimed before posting and released again when nothing was posted (Android: notifications allowed and enabled, and its channel not turned off), so a check made with notifications off can still post later in the same run. Android posts it on channel `upstream_update_channel` and opens the upstream release page; Desktop posts it through `DesktopNotificationManager`, with no click action. The "Update channel" row in Settings → About is removed; `updateChannel` stays in DataStore and `SettingsViewModel`, read only by the usage statistics (`update_channel`), so an F-Droid choice stored by an earlier build is ignored.
 - **Strings** are English only, in `composeResources/values/musikku_strings.xml`, outside the Crowdin-managed `strings.xml`.
 - **Watch for**: changes upstream makes to `SharedViewModel.checkForUpdate()`, the update dialog or `VersionManager`; a change upstream makes to the "Update channel" row in Settings → About or a new reader of `updateChannel`; a change to the release asset names or tag format in the workflows (group 6), which the suffixes and the tag filter must follow; a new manifest that does not share androidApp's.
-- **Commits**: `ffb5f37` (#3, squashed: the update check, the installers, the dialog, the review fixes and the removed update channel row).
+- **Commits**: `ffb5f37` (#3, squashed: the update check, the installers, the dialog, the review fixes and the removed update channel row). `21f2b69` (the Mac and Linux install helpers took stdin from `Redirect.DISCARD`, which `redirectInput` refuses, so every Mac update failed at install with "Redirect invalid for reading: WRITE").
 
 ### Kept as upstream
 
@@ -245,4 +245,4 @@ If a branch is rebased onto upstream (a short-lived local branch, or `musikku` i
 
 ---
 
-**Last updated**: 2026-12-20
+**Last updated**: 2026-12-21
