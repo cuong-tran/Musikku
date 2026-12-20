@@ -32,6 +32,12 @@ private val arch: String by lazy { System.getProperty("os.arch").orEmpty().lower
 
 private val isDevRun: Boolean get() = System.getProperty("simpmusic.dev") == "true"
 
+/**
+ * Empty stdin for a detached helper. Not Redirect.DISCARD: that is an output-only redirect, and
+ * redirectInput throws "Redirect invalid for reading: WRITE" on it.
+ */
+private val NULL_INPUT: ProcessBuilder.Redirect = ProcessBuilder.Redirect.from(File("/dev/null"))
+
 /** The AppImage this process was started from, when it was started from one. */
 private fun runningAppImage(): File? =
     System
@@ -120,7 +126,7 @@ private fun installAppImage(download: File) {
             target.absolutePath,
             ProcessHandle.current().pid().toString(),
         )
-            .redirectInput(ProcessBuilder.Redirect.DISCARD)
+            .redirectInput(NULL_INPUT)
             .redirectOutput(ProcessBuilder.Redirect.DISCARD)
             .redirectError(ProcessBuilder.Redirect.DISCARD)
     // The new AppImage sets these itself; inheriting them would point it at this one's mount.
@@ -173,7 +179,7 @@ private fun installMacBundle(zip: File) {
             ProcessHandle.current().pid().toString(),
             oldBundle.absolutePath,
             newBundle.absolutePath,
-        ).redirectInput(ProcessBuilder.Redirect.DISCARD)
+        ).redirectInput(NULL_INPUT)
             .redirectOutput(ProcessBuilder.Redirect.DISCARD)
             .redirectError(ProcessBuilder.Redirect.DISCARD)
     startOrFail(builder, "start the update")
