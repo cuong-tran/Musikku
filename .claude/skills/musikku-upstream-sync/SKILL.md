@@ -136,6 +136,15 @@ What 2026-12-15 (2.8.0) added to it:
 | `SharedViewModel` became one per process | comments that explained the old lifetime | 9 |
 | Usage statistics, ListenBrainz | nothing to change; recorded under **Kept as upstream** | none |
 
+What 2026-12-20 (2.9.0) added to it:
+
+| Upstream change | Fork work it needed | Group |
+|---|---|---|
+| A Help & feedback sheet linking upstream's Discord, issue tracker and subreddit | asked the owner: "Report a bug" opens Musikku's issues, the other two stay | 1 |
+| A fork commit that carried an upstream line early (the Linux libmpv checksum) | dropped from the todo (`sed 's/^pick <id>/drop <id>/'` as `GIT_SEQUENCE_EDITOR`), with its guide paragraph | 6 |
+| A change inside the update dialog App.kt used to hold (`scaledSp`) | moved into `UpdateDialog.kt`, and the imports only the old dialog used removed from App.kt | 9 |
+| The blog feed worker reworked (Ktor, and a `ktorExt` dependency in androidApp) | the worker stays deleted; the dependency line is upstream's and harmless | 8 |
+
 Known keeps that the sweep will print again: wire and protocol names (`X-SimpMusic-Phone`,
 `simpmusic-library-sync/v1`, `simpmusic://` schemes), Discord RPC's "SimpMusic" name and buttons,
 `"SimpMusic Desktop"` as the last-resort computer name, the `simpmusic-browser-login` temp folder

@@ -33,8 +33,8 @@ Both goals lead to one rule: **change as little as possible.** The fork changes 
 
 Update this after every merge, because these commits are the `OLD` side of the sweep in **Merging upstream**.
 
-- **Superproject**: `upstream/main` at `d210293` (version 2.8.0, version code 65). On 2026-12-15 the fork's 21 commits were rebased onto it one by one, so `musikku` was rewritten again and every id below changed. Upstream's changes that the fork had to follow went into the commit they belong to. Before that: `30a8614`, rebased on 2026-11-28; `140673a`, rebased on 2026-11-20; `b5cff20`, rebased and folded on 2026-11-04; `f037043d`, merged.
-- **core**: upstream pins `7f5fa88`. Core was rebased onto that pin, NOT onto the tip of `upstream_core/multiplatform` (`418f5a4` that day), which was 4 unreleased commits ahead: they remove APIs the 2.8.0 app still calls and move Room to 33. Every superproject commit points at core's tip, `ddc9c56`, from the first commit on. The only conflict was the imports of `DataStoreManagerImpl.jvm.kt`. Before that: `36db877`, rebased on 2026-11-28; `8413a25`, rebased on 2026-11-20; `344d614` (pins `1830a60`), rebased and folded; `b9f4ceac`, merged.
+- **Superproject**: `upstream/main` at `c2162d5` (version 2.9.0, version code 66). On 2026-12-20 the fork's commits were rebased onto it one by one, so `musikku` was rewritten again and every id below changed. The commit that pinned upstream's new Linux libmpv checksum early was dropped, since 2.9.0 pins the same one. Upstream's changes that the fork had to follow went into the commit they belong to. Before that: `d210293`, rebased on 2026-12-15; `30a8614`, rebased on 2026-11-28; `140673a`, rebased on 2026-11-20; `b5cff20`, rebased and folded on 2026-11-04; `f037043d`, merged.
+- **core**: upstream pins `1670c8c`. Core was rebased onto that pin, not onto the tip of `upstream_core/multiplatform` (`18c06ca` that day), which was one unreleased commit ahead (LAN cast, Android Auto pins, Libre.fm and teal.fm). Every superproject commit points at core's tip, `9152ec6`, from the first commit on. The only conflict was the Room version (34). Before that: `7f5fa88`, rebased on 2026-12-15; `36db877`, rebased on 2026-11-28; `8413a25`, rebased on 2026-11-20; `344d614` (pins `1830a60`), rebased and folded; `b9f4ceac`, merged.
 
 ## 🧾 What the fork changes
 
@@ -45,15 +45,16 @@ Nine groups. Each says what changed and why, what to look for in new upstream co
 - Application id `app.musikku` (debug: `app.musikku.dev`), so the app installs next to SimpMusic. Launcher shortcuts target it; the vivo build's own shortcuts keep `com.spotify.music`.
 - `Config.OFFICIAL_PACKAGE_NAMES` lists Musikku's two ids and the vivo build's `com.spotify.music`, and no longer upstream's `com.maxrave.simpmusic` ids, which a renamed Musikku APK could pass as. The signing-key half of `SharedViewModel.checkOfficialBuild()` is commented out, because it compares against upstream's F-Droid key and Musikku is signed with the fork's own key. The package-name half stays.
 - The update dialog offers Musikku's own releases (group 9). A build that cannot update itself still opens `github.com/cuong-tran/Musikku/releases` from its Download button.
-- **Watch for**: a new `targetPackage="com.maxrave.simpmusic"`, any new signature or package check, a new `simpmusic.org/download` link.
-- **Commits**: `b8507d8`; core: `3cfb8b8`. The vivo debug shortcuts were merged upstream as #2689 and have left the fork's diff.
+- Help & feedback's "Report a bug" (Home avatar menu and the top of Settings, `HelpLinks.GITHUB_ISSUES`) opens `github.com/cuong-tran/Musikku/issues`, so a fork's bug never lands on upstream's tracker. Its Discord and Reddit links stay upstream's community (owner's call, 2026-12-20).
+- **Watch for**: a new `targetPackage="com.maxrave.simpmusic"`, any new signature or package check, a new `simpmusic.org/download` link, a new link to upstream's issue tracker (`maxrave-dev/SimpMusic/issues`).
+- **Commits**: `b5a3f99`; core: `bf116e4`. The vivo debug shortcuts were merged upstream as #2689 and have left the fork's diff.
 
 ### 2. The app's name
 
 - Text that names the app says Musikku. Text that names upstream stays SimpMusic: the SimpMusic Lyrics and Charts services, the import file format, the credits and the unofficial-build notice. (The review, blog and footguns prompts named it too; group 8 removed them.)
 - This covers `app_name` (shared, plus the Android launcher label and `Musikku Dev` for debug) and about 20 string keys in every locale, plus newer ones: library sync's, the Discord and browser sign-in steps, and Listen Together's QR code (`lt_qr_desc`, `lt_scan_camera_needed`, `lt_scan_camera_blocked`). A key that exists only in English so far will name SimpMusic when Crowdin brings its translations, so it needs this group then. Turkish, Azerbaijani, Finnish and Korean inflect the name, so those were fixed by hand. It also covers hardcoded text: the share cards, the listening receipt, saved-image and log-export file names, the notification channel name (its id stays, so users keep their settings; core renames the existing channel on start, since Media3 only names it when creating it), the auto-backup file names and folder, the Android gallery album for saved images, the Desktop crash dialog and mini player window title, and the fastlane title and tagline. Changelogs are never rewritten.
 - **Watch for**: new strings or literals that name the app. Upstream manages translations on Crowdin and the fork edits them anyway, so every Crowdin sync can bring `SimpMusic` back.
-- **Commits**: `9832296`; core: `e0c81ff` (the notification channel).
+- **Commits**: `60ec32c`; core: `8a340c2` (the notification channel).
 
 ### 3. Brand: icon and colour
 
@@ -62,7 +63,7 @@ Nine groups. Each says what changed and why, what to look for in new upstream co
 - Upstream's Settings › App icon (Android, 2026-11-26) is kept as upstream at the owner's choice (2026-11-28): the launcher entry is now an `<activity-alias>`, and the enabled-by-default `.AppIconLiquidGlass` uses our `@mipmap/ic_launcher`, but the picker's preview for it (`app_icon_option_liquid_glass.png`) and the four other icons are SimpMusic's artwork, so a user who picks one gets SimpMusic's logo on Musikku. Hiding the row would be one line: `currentAppIcon()` returning null on Android, as on Desktop.
 - **Watch for**: new or changed icon assets (keep ours or regenerate them, never take upstream's; the app icon picker's are the exception above), a new `8ECAE6`, dark content drawn on `seed`.
 - The AppImage takes `circle_app_icon.png` (upstream deleted `composeApp/appimage/simpmusic.png` in `7c0a983`). Upstream's round-mask `ic_launcher_round_foreground` is not used: our round launcher icon keeps `ic_launcher_foreground`.
-- **Commits**: `d9d68a3` (icons), `d3e3533` (colour), `12e48b4` (white on seed); core: `67bb375`, `64a638f`.
+- **Commits**: `5f61cca` (icons), `dc264ed` (colour), `c59289d` (white on seed); core: `45e3703`, `8612935`.
 
 ### 4. Desktop as its own app
 
@@ -79,13 +80,13 @@ Nine groups. Each says what changed and why, what to look for in new upstream co
 - **Kept**: `app.fsname = simpmusic` and everything named after it (`bin/simpmusic`, the mac zips, `simpmusic.crt` and `simpmusic-<version>.x64.msix` Conveyor writes, which CI renames to `musikku-…` before uploading (group 6), and the MSIX Identity Name `Simpmusic`), the `simpmusic://` and `wordbyword://` schemes (Discord's OAuth callback `simpmusic://discord-auth` among them), and the browser sign-in import's temp folder `simpmusic-browser-login`, which both apps share safely because a file lock keeps their imports apart. The mini player window's size and position stay in the Java preferences node `SimpMusic/MiniPlayer`, which both apps also share.
 - **Windows MSIX**: the Identity Name stays upstream's `Simpmusic`, but the Publisher is `CN=Musikku` (Conveyor's self-signed certificate follows `app.display-name`; upstream's is `CN=SimpMusic`), so Musikku's package family is `Simpmusic_f44rw8h81n7b6` and upstream's `Simpmusic_ejp2bhxmz1qq6`: the two install side by side. Read from the 2026-09-28 `musikku-desktop` CI artifact. A match by Name alone therefore hits both apps, so `install.bat` reads Name, Publisher and Application Id from the MSIX it installs, removes only packages with that Name and Publisher, and launches by the installed PackageFamilyName.
 - **Watch for**: a new `".simpmusic"` path, temp file or lock named `simpmusic_…`; a Room version bump (set `MUSIC_DATABASE_VERSION`); anything new before `startKoin` that writes to the data folder; new uses of the app id; a new file AppRun installs into the user's XDG folders, or a new `com-maxrave-simpmusic-MainKt`; anything in `install.bat` that matches or launches a package by Name or by a hard-coded family, or looks for its files under a `simpmusic` name; a new writer into `downloads/` that opens an existing name instead of deleting it first; a new fixed port; a new file in the data folder that identifies this install to other devices or holds a single-use token (the import must leave it behind).
-- **Commits**: `aa2756b` (name), `3569b01` (identity, data folder and the busy-port message), `d43bca7` (import), `d7f5545` (AppImage menu entry and icon names), `300fbf9` (`install.bat` by package family); core: `f8b539b` (id, data folder, library sync paths and port), `8168476` (import), `11904e6` (delete before every download attempt), `4485117` (MPRIS DesktopEntry).
+- **Commits**: `3db5205` (name), `4a16df3` (identity, data folder and the busy-port message), `eba2be9` (import), `9028b45` (AppImage menu entry and icon names), `9749320` (`install.bat` by package family); core: `5a65e40` (id, data folder, library sync paths and port), `5a7a308` (import), `5207bdc` (delete before every download attempt), `60fbe29` (MPRIS DesktopEntry).
 
 ### 5. Upstream's launch banners
 
 - The remote config is still upstream's, because it carries the TIDAL credentials, but its `promos` block is always stored as `"[]"`, so SimpMusic's banners never show, on Home or under the lyrics (both read that one block). The desktop import drops the block SimpMusic had saved, since Home reads it before the first fetch lands.
 - **Watch for**: new remote fields that put upstream's own content on screen.
-- **Commits**: core: `9ffbff6`.
+- **Commits**: core: `c50e8f8`.
 
 ### 6. Builds, CI and Sentry
 
@@ -100,12 +101,12 @@ Nine groups. Each says what changed and why, what to look for in new upstream co
 - Sentry reports to org `komikku`, project `musikku`, from both `androidApp` and `vivoAndroidApp`.
 - The workflows read four secrets the fork doesn't have: `SENTRY_DSN_JVM`, `LASTFM_API_KEY`, `LASTFM_SECRET` and `BLOCK_USERS_TOKEN`. They arrive empty, so desktop CI builds have no Sentry. iOS builds would read a fifth, `SENTRY_DSN_IOS`, but the fork builds no iOS. Since upstream's Discord OAuth they also read `DISCORD_CLIENT_ID`; a build without it signs in to Discord through kizzy, as FOSS does, and one with it should use a Discord application of the fork's own, since the OAuth steps name Musikku. Set it only after giving the login a callback of the fork's own too: Discord returns through `simpmusic://discord-auth` (`DiscordOAuth.REDIRECT_URI` in core), a scheme SimpMusic also handles, so with both apps installed the OS can hand the code to SimpMusic and Musikku's login never completes. The new callback is registered on the fork's Discord application and changes `REDIRECT_URI`, the handlers in `App.kt` and `DesktopDeepLinkHandler`, and the schemes Android and Conveyor register, together.
 - **Watch for**: upstream's `pull_request` triggers in `android.yml` and `desktop-package.yml` (take them as they are; `pr-check.yml` covers every PR), a new module, target or flavour that `pr-check.yml` doesn't compile, a new build job in `android-release.yml` that doesn't need `gate` or isn't listed in `draft-release`'s `needs`, or a new artifact the release's file check doesn't name; new jobs or upload steps (one that puts several mac files in one artifact, uploads a desktop file inside a named artifact zip, or does a `download-artifact` of the mac zips without `skip-decompress`), `SimpMusic` or a capitalised `Musikku` in artifact or installer file names (and the test reports artifact named `musikku-…`, which `draft-release` would download), `SIGNING_KEY`, a new `sentry { }` block, a new iOS job in a workflow the fork runs.
-- **Commits**: `7ed3e98`; the desktop artifact names are in `aa2756b`, the one-artifact-per-file desktop uploads and the lowercase `musikku-…` file names in `00bcad7` (#2, squashed), the release drafting and `pr-check.yml` in `e0732e1`, and the JVM test jobs in `5c3f98f` (#3, squashed). The mac-zip artifact path was merged upstream as #2575 and has left the fork's diff.
+- **Commits**: `21464a7`; the desktop artifact names are in `3db5205`, the one-artifact-per-file desktop uploads and the lowercase `musikku-…` file names in `98a5ccf` (#2, squashed), the release drafting and `pr-check.yml` in `0661e0f`, and the JVM test jobs in `ffb5f37` (#3, squashed), and the DMG job on an Intel runner in `cf6fcc8`. The mac-zip artifact path was merged upstream as #2575 and has left the fork's diff.
 
 ### 7. Repository wiring
 
 - `.gitmodules` points `core` at `cuong-tran/simpmusic_core` (branch `musikku`). A core change is committed there first, then the superproject bumps its pointer. `CLAUDE.md` is upstream's file plus one pointer line; everything else about Musikku lives in this file.
-- **Commits**: `b489ef0` (the submodule), and the commits that add and update this file and the `musikku-upstream-sync` skill: `b06c2b2`, `af2d366` (group 8), `023866b`, `61d8288`, `d192386` and the last of the series.
+- **Commits**: `bac81b2` (the submodule), and the commits that add and update this file and the `musikku-upstream-sync` skill: `1873368`, `a2ad2aa` (group 8), `b3d9b89`, `d204941`, `b3b63da`, `7627188`, `2b1c05e` and the last of the series.
 
 ### 8. Upstream's promotional prompts and blog notifications
 
@@ -114,7 +115,7 @@ Nine groups. Each says what changed and why, what to look for in new upstream co
 - Settings → About drops "Follow me on X", "Developer Blog" and the blog-notification switch. `DataStoreManager.blogNotificationEnabled` (core) is left in place; its only reader is the usage statistics, which report it as `blog_notification`. The unused strings stay, since translations come from Crowdin.
 - Group 5 is the data side of the same idea: the launch banners and the lyrics promo line are emptied in core, so their UI stays as upstream wrote it.
 - **Watch for**: a new dialog on Home's `openAppTime` milestones, a new worker or channel that pushes upstream's news, a new link to the developer's X account or blog in Settings, and new uses of `blogNotificationEnabled`. iOS posts blog notifications of its own (`iosMain/.../IosBackgroundWork.kt`); the fork does not build iOS, so they are left there.
-- **Commits**: `af2d366`.
+- **Commits**: `a2ad2aa`.
 
 ### 9. In-app auto update
 
@@ -125,7 +126,7 @@ Nine groups. Each says what changed and why, what to look for in new upstream co
 - **Upstream releases only notify**: the upstream check (`updateRepository.checkForGithubReleaseUpdate()`, always on GitHub) still runs after Musikku's, but a newer upstream release now raises a notification ("SimpMusic update available … Musikku has not been synced to it yet") once per app start, not once per release. The flag is in memory (`upstreamUpdateNotified`), for the whole process, and is claimed before posting and released again when nothing was posted (Android: notifications allowed and enabled, and its channel not turned off), so a check made with notifications off can still post later in the same run. Android posts it on channel `upstream_update_channel` and opens the upstream release page; Desktop posts it through `DesktopNotificationManager`, with no click action. The "Update channel" row in Settings → About is removed; `updateChannel` stays in DataStore and `SettingsViewModel`, read only by the usage statistics (`update_channel`), so an F-Droid choice stored by an earlier build is ignored.
 - **Strings** are English only, in `composeResources/values/musikku_strings.xml`, outside the Crowdin-managed `strings.xml`.
 - **Watch for**: changes upstream makes to `SharedViewModel.checkForUpdate()`, the update dialog or `VersionManager`; a change upstream makes to the "Update channel" row in Settings → About or a new reader of `updateChannel`; a change to the release asset names or tag format in the workflows (group 6), which the suffixes and the tag filter must follow; a new manifest that does not share androidApp's.
-- **Commits**: `5c3f98f` (#3, squashed: the update check, the installers, the dialog, the review fixes and the removed update channel row).
+- **Commits**: `ffb5f37` (#3, squashed: the update check, the installers, the dialog, the review fixes and the removed update channel row).
 
 ### Kept as upstream
 
@@ -135,7 +136,7 @@ Nine groups. Each says what changed and why, what to look for in new upstream co
 
 ## 🔀 Merging upstream
 
-The fork follows upstream by **merging**, not by rebasing: `musikku` is pushed to `origin`, so rewriting it breaks other clones. The exceptions were 2026-11-04, 2026-11-20, 2026-11-28 and 2026-12-15, when the owner had both repos rebased (see **Last upstream sync**); the `musikku-upstream-sync` skill holds that procedure. Merge `upstream/main` to follow releases; merge `upstream/dev` only when you want unreleased work.
+The fork follows upstream by **merging**, not by rebasing: `musikku` is pushed to `origin`, so rewriting it breaks other clones. The exceptions were 2026-11-04, 2026-11-20, 2026-11-28, 2026-12-15 and 2026-12-20, when the owner had both repos rebased (see **Last upstream sync**); the `musikku-upstream-sync` skill holds that procedure. Merge `upstream/main` to follow releases; merge `upstream/dev` only when you want unreleased work.
 
 ### Steps
 
@@ -145,9 +146,9 @@ git switch musikku
 git fetch upstream
 git -C core fetch upstream_core
 NEW=upstream/main                                  # or upstream/dev
-OLD=d210293                                        # from "Last upstream sync"
+OLD=c2162d5                                        # from "Last upstream sync"
 NEW_CORE=$(git ls-tree "$NEW" core | awk '{print $3}')   # the core commit upstream pins
-OLD_CORE=7f5fa88                                   # from "Last upstream sync"
+OLD_CORE=1670c8c                                   # from "Last upstream sync"
 
 # 1. core first: merge upstream's pinned commit into core/musikku
 git -C core switch musikku
@@ -189,7 +190,7 @@ git commit                                         # once every conflict is reso
 
 ### Sweep new upstream code
 
-The sweep prints every **added** line in the upstream delta that matches something the fork changes. It skips binaries, changelogs, `README.md`, `CLAUDE.md`, and `import`/`package` lines. Each hit is either a place to re-apply a group or a known keep (see **Kept as upstream**). Over `bdf28a83..f037043d` it printed 122 lines, among them the leftovers that were then fixed by hand: the desktop log path, the vivo Sentry org and signing secret, `taste_card_subtitle`, and the share-card, receipt and log-export literals. Over `f037043d..b5cff20` it printed 80, and the leftovers were the new Hebrew locale, the song-recognition strings and a few Italian and Swedish translations. Over `b5cff20..140673a` it printed 13: library sync's, Discord's and the browser sign-in's new strings and the busy-port message; in core, over `344d614..8413a25`, it found library sync's and the waveform cache's paths under `~/.simpmusic`. Over `140673a..30a8614` it printed 35: the app icon picker's alias names, `WindowsProtocolRegistrar`'s registry labels and exe names and its test paths (kept), lines the Settings search moved (the lyrics provider, the import link, the update channel row the fork removes), and AppRun's new `xdg-mime default com-maxrave-simpmusic-MainKt.desktop`, which was fixed; in core, over `8413a25..36db877`, only the Room bump to 29. Over `30a8614..d210293` it printed 898: 823 in `strings.xml` files, because a Crowdin sync rewrote them, about 56 in iOS code and scripts (kept), and the leftovers `~/.simpmusic/installation_id` and the three `lt_*` strings; in core, over `36db877..7f5fa88`, 16, with one leftover, the path of `createLocalDataStore(name)`. It only sees what the merge added. Text that already said SimpMusic before the last sync needs a full search instead (`git grep -n SimpMusic`).
+The sweep prints every **added** line in the upstream delta that matches something the fork changes. It skips binaries, changelogs, `README.md`, `CLAUDE.md`, and `import`/`package` lines. Each hit is either a place to re-apply a group or a known keep (see **Kept as upstream**). Over `bdf28a83..f037043d` it printed 122 lines, among them the leftovers that were then fixed by hand: the desktop log path, the vivo Sentry org and signing secret, `taste_card_subtitle`, and the share-card, receipt and log-export literals. Over `f037043d..b5cff20` it printed 80, and the leftovers were the new Hebrew locale, the song-recognition strings and a few Italian and Swedish translations. Over `b5cff20..140673a` it printed 13: library sync's, Discord's and the browser sign-in's new strings and the busy-port message; in core, over `344d614..8413a25`, it found library sync's and the waveform cache's paths under `~/.simpmusic`. Over `140673a..30a8614` it printed 35: the app icon picker's alias names, `WindowsProtocolRegistrar`'s registry labels and exe names and its test paths (kept), lines the Settings search moved (the lyrics provider, the import link, the update channel row the fork removes), and AppRun's new `xdg-mime default com-maxrave-simpmusic-MainKt.desktop`, which was fixed; in core, over `8413a25..36db877`, only the Room bump to 29. Over `30a8614..d210293` it printed 898: 823 in `strings.xml` files, because a Crowdin sync rewrote them, about 56 in iOS code and scripts (kept), and the leftovers `~/.simpmusic/installation_id` and the three `lt_*` strings; in core, over `36db877..7f5fa88`, 16, with one leftover, the path of `createLocalDataStore(name)`. Over `d210293..c2162d5` it printed 10: the "Downloaded music only" note on Home, the share sheet's `SimpMusic_share` file prefix and Help & feedback's bug-report link, which were fixed, and the blog feed's user agent in `RssFeedNotifyWork`, which the fork deletes; in core, over `7f5fa88..1670c8c`, 5, with one leftover, the Room bump to 34. It only sees what the merge added. Text that already said SimpMusic before the last sync needs a full search instead (`git grep -n SimpMusic`).
 
 ```bash
 # usage: sweep <repo dir> <old> <new>
@@ -238,10 +239,10 @@ If a branch is rebased onto upstream (a short-lived local branch, or `musikku` i
 - **Start from upstream, not from the fork.** Superproject: `git switch -c fix/<topic> upstream/dev`, then open the PR against `maxrave-dev/SimpMusic` `dev` (upstream's guideline: "create branch from `dev`"). Core: branch from `upstream_core/multiplatform` and open the PR against `maxrave-dev/core`.
 - **Keep fork-only changes out of those branches**: Musikku names, `app.musikku`, `DESKTOP_APP_ID` / `DESKTOP_DATA_DIR` values, the red seed, Musikku icons, the disabled signature check, the promos override, Sentry `komikku`, and CI artifact names and secrets. If a fix was written on `musikku`, cherry-pick it onto the upstream branch and strip those parts.
 - Follow `CLAUDE.md` in the upstream branch, including its Auto-Update Rule. That note belongs to the PR.
-- **Fixes carried ahead of upstream.** Core `ddc9c56` makes `singleThreadedDownload` start each attempt with no error, so a download that fails an attempt and then succeeds is no longer reported as failed. It is a bug in upstream's code, not a fork change, so it belongs to no group above. The same change sits on `fix/single-threaded-download-retry` off `upstream_core/multiplatform` (`3f91074`, cuong-tran/simpmusic_core#1) and has not been sent to `maxrave-dev/core` yet. Drop the fork's copy once upstream has it. Until then a rebase keeps it as its own commit, the last of core's: `Ytmusic.kt` also carries group 4's `11904e6`, so the path is claimed twice on purpose.
+- **Fixes carried ahead of upstream.** Core `9152ec6` makes `singleThreadedDownload` start each attempt with no error, so a download that fails an attempt and then succeeds is no longer reported as failed. It is a bug in upstream's code, not a fork change, so it belongs to no group above. The same change sits on `fix/single-threaded-download-retry` off `upstream_core/multiplatform` (`3f91074`, cuong-tran/simpmusic_core#1) and has not been sent to `maxrave-dev/core` yet. Drop the fork's copy once upstream has it. Until then a rebase keeps it as its own commit, the last of core's: `Ytmusic.kt` also carries group 4's `5207bdc`, so the path is claimed twice on purpose.
 - **Once upstream merges a PR, drop the fork's copy on the next merge** (conflict rules, last row). Examples: #2575 (mac-zip artifact path) and #2689 (vivo debug shortcuts) were merged and left the fork's diff. #2690 (vivo APK artifact names) was closed, so that change stays in group 6.
 - **Shrink the fork when you can.** A fork change that is a neutral refactor upstream could accept leaves the fork with a one-line value change instead of a scattered edit. These are only suggestions and none of them has been proposed: the `DESKTOP_DATA_DIR` / `DESKTOP_APP_ID` constants with upstream's values (`.simpmusic`, `com.maxrave.simpmusic`), the `MUSIC_DATABASE_VERSION` constant, and share-card or file-name literals read from `app_name` instead of a hardcoded `"SimpMusic"`.
 
 ---
 
-**Last updated**: 2026-12-15
+**Last updated**: 2026-12-20
